@@ -80,4 +80,22 @@ public final class Dtos {
     public record Insight(String severity, String title, String message) implements Serializable {}
 
     public record CategoryMeta(String code, String label, boolean income) {}
+
+    // ---- bank statement import ----
+    public record StatementRow(LocalDate date, String description, BigDecimal amount, TxnType type, Category category,
+                               String categoryLabel, PaymentMode paymentMode, boolean duplicate) {}
+
+    public record StatementPreview(int rowCount, int duplicateCount, BigDecimal totalIn, BigDecimal totalOut,
+                                   List<StatementRow> rows) {}
+
+    public record ImportItem(@NotNull LocalDate date,
+                             @Size(max = 255) String description,
+                             @NotNull @DecimalMin("0.01") @Digits(integer = 12, fraction = 2) BigDecimal amount,
+                             @NotNull TxnType type,
+                             Category category,
+                             PaymentMode paymentMode) {}
+
+    public record ImportRequest(@NotNull @Size(min = 1, max = 2000) List<@jakarta.validation.Valid ImportItem> items) {}
+
+    public record ImportResult(int imported) {}
 }

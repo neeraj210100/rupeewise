@@ -29,11 +29,12 @@ const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('en-
 
   /* ---------------------------------------------------------------------- api */
   async function api(path, { method = 'GET', body } = {}) {
-    const headers = { 'Content-Type': 'application/json' };
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    const headers = isForm ? {} : { 'Content-Type': 'application/json' }; // the browser sets the multipart boundary
     if (state.token) headers.Authorization = 'Bearer ' + state.token;
     let res;
     try {
-      res = await fetch('/api' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      res = await fetch('/api' + path, { method, headers, body: body ? (isForm ? body : JSON.stringify(body)) : undefined });
     } catch {
       throw new Error('Cannot reach the server. Check your connection.');
     }
@@ -125,6 +126,7 @@ const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('en-
   /* ------------------------------------------------------------------ modal */
   function modal(title, bodyHtml, { onSubmit, submitLabel = 'Save', onOpen } = {}) {
     const dlg = $('#modal');
+    dlg.classList.remove('wide');
     dlg.innerHTML = `<form class="modal-card" novalidate>
       <header><h3>${esc(title)}</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></header>
       <div class="modal-body">${bodyHtml}</div>
@@ -176,7 +178,8 @@ const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('en-
       return `<div class="card empty">
         <h3>Welcome${first ? ', ' + esc(first) : ''}! Let's get started</h3>
         <p>No transactions for ${esc(monthLabel(state.month))} yet. Add your first one, or load realistic sample data to explore everything.</p>
-        <button class="btn primary" data-action="add-txn">Add a transaction</button>
+        <button class="btn primary" data-action="import-stmt">Import bank statement (PDF)</button>
+        <button class="btn" data-action="add-txn">Add a transaction</button>
         <button class="btn" data-action="seed">Load sample data</button>
       </div>`;
     }
@@ -328,7 +331,10 @@ const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('en-
       <input id="f-q" type="search" placeholder="Search description" value="${esc(txFilter.q)}" aria-label="Search">
       <select id="f-type" aria-label="Type"><option value="">All types</option>${optionList([{ value: 'INCOME', label: 'Income' }, { value: 'EXPENSE', label: 'Expense' }], txFilter.type)}</select>
       <select id="f-cat" aria-label="Category"><option value="">All categories</option>${optionList(state.cats.map((c) => ({ value: c.code, label: c.label })), txFilter.category)}</select>
-      <button class="btn primary" data-action="add-txn">+ Add transaction</button>
+      <div class="btn-group">
+        <button class="btn" data-action="import-stmt">⬆ Import statement</button>
+        <button class="btn primary" data-action="add-txn">+ Add transaction</button>
+      </div>
     </div>
     <div class="card">
       <h2><span>${txCache.length} transaction${txCache.length === 1 ? '' : 's'}</span>
@@ -384,6 +390,108 @@ const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('en-
           } catch { /* hint only */ }
         });
       },
+    });
+  }
+
+  /* ------------------------------------------------------- statement import */
+  // Two steps: upload the PDF and review what was found, then import only the rows the user confirms.
+  function statementImport() {
+    const dlg = $('#modal');
+    dlg.classList.add('wide');
+    dlg.innerHTML = `<form class="modal-card" novalidate>
+      <header><h3>Import bank statement</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></header>
+      <div class="modal-body">
+        <p class="muted" style="margin-bottom:14px">Upload a statement PDF downloaded from your bank's app or website (savings account or credit card).
+          You will review every transaction before anything is saved.</p>
+        <label class="field">Statement PDF (max 10 MB)<input type="file" name="file" accept="application/pdf,.pdf" required></label>
+        <label class="field">PDF password (only if the file is protected)<input type="password" name="password" autocomplete="off" placeholder="Often your date of birth or customer ID"></label>
+        <span class="hint muted">The file is read in memory and is not stored. The password is used once and never saved.</span>
+      </div>
+      <p class="form-error" hidden></p>
+      <footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit">Read statement</button></footer>
+    </form>`;
+    const form = dlg.firstElementChild;
+    $$('[data-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('.form-error', form); err.hidden = true;
+      const file = form.elements.file.files[0];
+      if (!file) { err.textContent = 'Please choose a PDF file.'; err.hidden = false; return; }
+      if (file.size > 10 * 1024 * 1024) { err.textContent = 'That file is larger than 10 MB.'; err.hidden = false; return; }
+      const btn = $('button[type=submit]', form);
+      btn.disabled = true; btn.textContent = 'Reading…';
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        if (form.elements.password.value) fd.append('password', form.elements.password.value);
+        const preview = await api('/statements/parse', { method: 'POST', body: fd });
+        statementReview(preview);
+      } catch (ex) {
+        err.textContent = ex.message; err.hidden = false;
+        btn.disabled = false; btn.textContent = 'Read statement';
+      }
+    });
+    dlg.showModal();
+  }
+
+  function statementReview(p) {
+    const dlg = $('#modal');
+    const rows = p.rows;
+    const rowHtml = (r, i) => {
+      const income = r.type === 'INCOME';
+      const cats = (income ? incomeCats() : expenseCats()).map((c) => ({ value: c.code, label: c.label }));
+      return `<div class="rv-row">
+        <input type="checkbox" data-i="${i}" ${r.duplicate ? '' : 'checked'} aria-label="Include ${esc(r.description)}">
+        <div class="grow"><div class="title" title="${esc(r.description)}">${esc(r.description)}</div>
+          <div class="meta">${esc(fmtShort(r.date))}${r.duplicate ? ' · <span class="badge amber">Already added?</span>' : ''}</div></div>
+        <select data-cat="${i}" aria-label="Category">${optionList(cats, r.category)}</select>
+        <div class="amt ${income ? 'pos' : ''}">${income ? '+' : '-'}${inr2(r.amount)}</div>
+      </div>`;
+    };
+    dlg.innerHTML = `<form class="modal-card" novalidate>
+      <header><h3>Review ${p.rowCount} transaction${p.rowCount === 1 ? '' : 's'}</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></header>
+      <div class="modal-body">
+        <p class="muted" style="margin-bottom:10px"><span class="pos">+${inr(p.totalIn)} in</span> &nbsp; <span class="neg">-${inr(p.totalOut)} out</span>
+          ${p.duplicateCount ? `&nbsp; · &nbsp;${p.duplicateCount} look like transactions you already have (unticked)` : ''}</p>
+        <p class="hint muted" style="margin:0 0 10px">Check the money in/out direction and categories. Statement layouts vary between banks, so please glance over the list.</p>
+        <label class="rv-all"><input type="checkbox" id="rv-all" ${p.rowCount - p.duplicateCount === p.rowCount ? 'checked' : ''}> Select all</label>
+        <div class="rv-list">${rows.map(rowHtml).join('')}</div>
+      </div>
+      <p class="form-error" hidden></p>
+      <footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit" id="rv-submit"></button></footer>
+    </form>`;
+    const form = dlg.firstElementChild;
+    $$('[data-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
+    const boxes = () => $$('input[data-i]', form);
+    const submit = $('#rv-submit', form);
+    const refresh = () => {
+      const n = boxes().filter((b) => b.checked).length;
+      submit.textContent = n ? `Import ${n} transaction${n === 1 ? '' : 's'}` : 'Nothing selected';
+      submit.disabled = n === 0;
+      $('#rv-all', form).checked = n === rows.length;
+    };
+    form.addEventListener('change', (e) => {
+      if (e.target.id === 'rv-all') boxes().forEach((b) => { b.checked = e.target.checked; });
+      refresh();
+    });
+    refresh();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('.form-error', form); err.hidden = true;
+      const items = boxes().filter((b) => b.checked).map((b) => {
+        const i = Number(b.dataset.i); const r = rows[i];
+        return { date: r.date, description: r.description, amount: r.amount, type: r.type,
+          category: $(`select[data-cat="${i}"]`, form).value || null, paymentMode: r.paymentMode };
+      });
+      submit.disabled = true; submit.textContent = 'Importing…';
+      try {
+        const res = await api('/statements/import', { method: 'POST', body: { items } });
+        dlg.close();
+        toast(`Imported ${res.imported} transaction${res.imported === 1 ? '' : 's'}`);
+        await render();
+      } catch (ex) {
+        err.textContent = ex.message; err.hidden = false; refresh();
+      }
     });
   }
 
@@ -533,6 +641,7 @@ const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('en-
       switch (action) {
         case 'seed': await seedSample(el); break;
         case 'add-txn': txnForm(null); break;
+        case 'import-stmt': statementImport(); break;
         case 'edit-txn': txnForm(txCache.find((t) => String(t.id) === id)); break;
         case 'del-txn': confirmDialog('Delete transaction?', 'This cannot be undone.', async () => { await api('/transactions/' + id, { method: 'DELETE' }); toast('Transaction deleted'); }); break;
         case 'add-budget': budgetForm(null, null); break;
