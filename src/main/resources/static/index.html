@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <title>RupeeWise - Smart personal finance for India</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <!-- Sign in / sign up -->
+  <section id="auth" class="auth-wrap" hidden>
+    <div class="auth-card">
+      <div class="brand big"><span class="logo">₹</span> RupeeWise</div>
+      <p class="tagline">Track income, expenses, budgets and goals in one place - with smart insights built for Indian households.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="login" role="tab">Sign in</button>
+        <button type="button" class="tab" data-tab="register" role="tab">Create account</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <label class="field" data-only="register">Name
+          <input name="name" autocomplete="name" maxlength="100" placeholder="Your name">
+        </label>
+        <label class="field">Email
+          <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label class="field">Password
+          <input name="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required>
+        </label>
+        <p class="form-error" id="auth-error" hidden></p>
+        <button class="btn primary block" type="submit">Sign in</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Application shell -->
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="logo">₹</span> RupeeWise</div>
+      <nav id="nav" class="nav" aria-label="Main"></nav>
+      <div class="sidebar-foot">
+        <div class="who" id="who"></div>
+        <button class="btn ghost sm" id="logout">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <h1 id="page-title">Dashboard</h1>
+        <div class="topbar-actions">
+          <label class="month-picker" id="month-wrap">
+            <span class="sr-only">Month</span>
+            <input type="month" id="month">
+          </label>
+          <button class="btn ghost sm mobile-only" id="logout-m" aria-label="Sign out">Sign out</button>
+        </div>
+      </header>
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Main (mobile)"></nav>
+  </div>
+
+  <dialog id="modal"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

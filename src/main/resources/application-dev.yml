@@ -1,0 +1,14 @@
+# Zero-infrastructure profile:  mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# Uses an in-memory H2 database (PostgreSQL mode) and an in-process cache instead of Redis.
+spring:
+  jpa:
+    hibernate:
+      # Hibernate 6 maps enums to native ENUM columns on H2, which differs from the VARCHAR columns
+      # created by the Flyway migration, so schema validation is skipped for this profile only.
+      ddl-auto: none
+  datasource:
+    url: jdbc:h2:mem:rupeewise;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  cache:
+    type: simple

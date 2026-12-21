@@ -1,0 +1,44 @@
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: rupeewise
+  datasource:
+    url: jdbc:mysql://localhost:3306/rupeewise?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:12345678}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
+      key-prefix: "rupeewise::"
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  autoconfigure:
+    # Authentication is JWT based; no in-memory default user is wanted.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+
+app:
+  jwt:
+    # Must be at least 32 characters. ALWAYS override JWT_SECRET in real deployments.
+    secret: ${JWT_SECRET:change-me-change-me-change-me-change-me-please}
+    expiration-minutes: ${JWT_EXPIRY_MINUTES:1440}
+  cors:
+    # Comma separated list. Leave empty when the UI is served by this app (same origin).
+    allowed-origins: ${CORS_ORIGINS:}
