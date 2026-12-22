@@ -5,6 +5,9 @@ server:
     include-stacktrace: never
 
 spring:
+  sql:
+    init:
+      mode=always:
   application:
     name: rupeewise
   datasource:
