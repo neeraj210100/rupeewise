@@ -48,9 +48,26 @@ Run the tests: `mvn test` (uses the `dev` profile).
 | `GET /budgets?month=`, `PUT /budgets`, `DELETE /budgets/{id}` | one budget per category (PUT upserts) |
 | `GET/POST /goals`, `PUT/DELETE /goals/{id}`, `POST /goals/{id}/contribute` | savings goals |
 | `GET/POST /subscriptions`, `PUT/DELETE /subscriptions/{id}` | recurring charges |
+| `POST /statements/parse` (multipart `file`, optional `password`) | reads a statement PDF and returns the transactions found, **saves nothing** |
+| `POST /statements/import` | saves the rows the user reviewed: `{items:[{date, description, amount, type, category, paymentMode}]}` |
 | `GET /dashboard?month=` | totals, category breakdown, 6-month trend, budgets, health score (cached in Redis) |
 | `GET /insights` | personalised insights for the current month (cached in Redis) |
 | `GET /meta/categories`, `POST /demo/seed` | category list; fill an empty account with sample data |
+
+## Bank statement import (PDF)
+
+Transactions page, **Import statement**: upload a statement PDF, review the rows, then import.
+
+- Works with text-based PDFs (savings accounts and credit cards) downloaded from a bank's app or website.
+  Password-protected PDFs are supported: the password is used once to open the file and never stored.
+- Rows are read from the PDF text (Apache PDFBox). Debit vs credit is decided from an explicit Dr/Cr marker, else from the
+  change in running balance, else from keywords like "CR" or "salary". Categories use the same smart categoriser as manual entry.
+- Rows matching an existing transaction (same date, type and amount) are flagged and unticked, so importing the same
+  statement twice does not double count.
+- Limits: 10 MB, 200 pages, 2000 transactions per import. Uploads are held in memory only.
+- **Not supported:** scanned/image PDFs (no OCR). Bank layouts differ, so the parser targets common structure rather than a
+  fixed template; that is why the review step exists. If a bank's layout is not read correctly, the unit tests in
+  `StatementParserTest` show how to add a sample and adjust `StatementParser`.
 
 ## How the "AI" works
 

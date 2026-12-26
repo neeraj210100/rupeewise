@@ -5,12 +5,15 @@ server:
     include-stacktrace: never
 
 spring:
+  sql:
+    init:
+      mode=always:
   application:
     name: rupeewise
   datasource:
-    url: jdbc:mysql://localhost:3306/rupeewise?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
-    username: ${DB_USER:root}
-    password: ${DB_PASSWORD:12345678}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/rupeewise}
+    username: ${DB_USER:rupeewise}
+    password: ${DB_PASSWORD:rupeewise}
   jpa:
     open-in-view: false
     hibernate:
@@ -27,6 +30,12 @@ spring:
     redis:
       time-to-live: 10m
       key-prefix: "rupeewise::"
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+      # Keep uploads in memory (never spooled to a temp file on disk): statements contain sensitive data.
+      file-size-threshold: 11MB
   jackson:
     serialization:
       write-dates-as-timestamps: false

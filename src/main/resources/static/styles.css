@@ -212,7 +212,7 @@ button, input, select { font: inherit; color: inherit; }
 .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .toolbar input, .toolbar select { margin: 0; }
 .toolbar .btn { grid-column: 1 / -1; }
-@media (min-width: 900px) { .toolbar { grid-template-columns: 1fr 160px 200px auto; } .toolbar .btn { grid-column: auto; } }
+@media (min-width: 900px) { .toolbar { grid-template-columns: minmax(160px, 1fr) 130px 170px auto; } .toolbar .btn { grid-column: auto; } }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 
 .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
@@ -248,3 +248,24 @@ dialog::backdrop { background: rgba(10, 12, 24, .55); }
 .skeleton { height: 120px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2)); background-size: 200% 100%; animation: sk 1.2s infinite; }
 @keyframes sk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .progress > span { transition: none; } }
+
+/* ---------- statement import ---------- */
+dialog.wide { width: min(860px, 100vw - 24px); }
+.toolbar .btn-group { grid-column: 1 / -1; display: flex; gap: 8px; }
+.toolbar .btn-group .btn { flex: 1; }
+@media (min-width: 900px) { .toolbar .btn-group { grid-column: auto; } .toolbar .btn-group .btn { flex: none; } }
+.rv-all { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.rv-list { max-height: 48vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+.rv-row { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--border); }
+.rv-row:first-child { border-top: 0; }
+.rv-row .grow { min-width: 0; }
+.rv-row .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-row .meta { font-size: 12.5px; color: var(--muted); }
+.rv-row select { grid-column: 2; min-height: 36px; font-size: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 4px 8px; }
+.rv-row .amt { grid-column: 2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-row input[type=checkbox], .rv-all input { width: 18px; height: 18px; accent-color: var(--primary); }
+@media (min-width: 700px) {
+  .rv-row { grid-template-columns: auto 1fr 190px 120px; }
+  .rv-row select { grid-column: auto; }
+  .rv-row .amt { grid-column: auto; text-align: right; }
+}
