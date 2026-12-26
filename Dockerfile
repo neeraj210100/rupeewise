@@ -13,7 +13,10 @@ RUN mvn -B -q package -DskipTests
 FROM eclipse-temurin:21-jre AS runtime
 
 # Run as a non-root user inside the container.
-RUN groupadd -g 1000 app && useradd -u 1000 -g app -m app
+# groupadd -f tolerates a pre-existing "app" group (base images often take GID/UID 1000);
+# no fixed IDs are forced, so there's nothing to conflict with.
+RUN groupadd -f app 2>/dev/null || true; \
+    useradd -m -g app app 2>/dev/null || true
 WORKDIR /app
 
 COPY --from=build /app/target/rupeewise-1.0.0.jar app.jar
