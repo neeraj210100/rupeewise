@@ -11,9 +11,9 @@ spring:
   application:
     name: rupeewise
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/rupeewise}
-    username: ${DB_USER:rupeewise}
-    password: ${DB_PASSWORD:rupeewise}
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=require
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
