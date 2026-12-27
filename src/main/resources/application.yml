@@ -23,9 +23,11 @@ spring:
     baseline-on-migrate: true
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
+      # redis:// (plain) or rediss:// (TLS) URL. Hosted services such as Upstash REQUIRE rediss://
+      url: ${REDIS_URL:redis://localhost:6379}
+      # Fail fast, but leave room for a TLS handshake to a remote region
+      timeout: ${REDIS_TIMEOUT:5000ms}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:5s}
   cache:
     type: redis
     redis:
