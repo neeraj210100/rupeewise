@@ -6,9 +6,16 @@ spring:
       # Hibernate 6 maps enums to native ENUM columns on H2, which differs from the VARCHAR columns
       # created by the Flyway migration, so schema validation is skipped for this profile only.
       ddl-auto: none
+    properties:
+      hibernate:
+        # H2 stores unquoted identifiers in upper case, so use its built-in PUBLIC schema in this profile.
+        default_schema: PUBLIC
   datasource:
     url: jdbc:h2:mem:rupeewise;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
     username: sa
     password: ""
+  flyway:
+    schemas: PUBLIC
+    default-schema: PUBLIC
   cache:
     type: simple

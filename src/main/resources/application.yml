@@ -5,9 +5,6 @@ server:
     include-stacktrace: never
 
 spring:
-  sql:
-    init:
-      mode: always
   application:
     name: rupeewise
   datasource:
@@ -18,9 +15,17 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        # Must match the Flyway schema, otherwise validation runs in "public" and finds no tables.
+        default_schema: rupeewise
   flyway:
     enabled: true
-    baseline-on-migrate: true
+    # Dedicated schema (matching V1__init.sql) keeps migrations isolated from any tables that
+    # already exist in "public" on an existing database.
+    schemas: rupeewise
+    default-schema: rupeewise
+    create-schemas: true
   data:
     redis:
       # redis:// (plain) or rediss:// (TLS) URL. Hosted services such as Upstash REQUIRE rediss://
