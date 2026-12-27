@@ -7,7 +7,7 @@ server:
 spring:
   sql:
     init:
-      mode=always:
+      mode: always
   application:
     name: rupeewise
   datasource:
