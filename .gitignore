@@ -4,3 +4,6 @@ target/
 *.iml
 .vscode/
 .env
+.neon
+node_modules/
+.env.local

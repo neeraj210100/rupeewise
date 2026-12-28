@@ -15,10 +15,12 @@ Zero setup (in-memory H2, in-process cache, no Redis/Postgres needed):
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-With PostgreSQL and Redis:
+With Neon (Postgres) and Redis:
 
 ```bash
-docker compose up -d
+neon link --project-id withered-credit-14722958 --org-id org-purple-sun-71220832   # only if .env.local is missing
+neon env pull                       # writes DATABASE_URL to .env.local (git-ignored, read automatically)
+docker compose up -d redis          # local Redis; set REDIS_URL for a hosted cache
 export JWT_SECRET="$(openssl rand -base64 48)"   # required for any real deployment
 mvn spring-boot:run
 ```
@@ -31,8 +33,9 @@ Run the tests: `mvn test` (uses the `dev` profile).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DB_URL`, `DB_USER`, `DB_PASSWORD` | local Postgres | database |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `localhost`, `6379` | cache |
+| `DATABASE_URL` | — (from `.env.local`, written by `neon init`) | Neon Postgres connection URL (`postgresql://…`); parsed into JDBC settings by `NeonDataSourceConfig` |
+| `REDIS_URL` | `redis://localhost:6379` | cache (`redis://` or `rediss://`) |
+| `REDIS_TIMEOUT`, `REDIS_CONNECT_TIMEOUT` | `5000ms`, `5s` | cache timeouts |
 | `JWT_SECRET` | insecure placeholder | HMAC key, at least 32 chars. **Always set it.** |
 | `JWT_EXPIRY_MINUTES` | `1440` | token lifetime |
 | `CORS_ORIGINS` | empty | comma separated origins, only if the UI is hosted elsewhere |
